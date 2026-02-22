@@ -1,0 +1,684 @@
+import React, { useEffect, useState, useRef } from 'react';
+import {
+    View,
+    Text,
+    StyleSheet,
+    TouchableOpacity,
+    ScrollView,
+    Dimensions,
+    TextInput,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { ChevronLeft, ChevronRight } from 'lucide-react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import CircularProgress from '@/components/CircularProgress';
+import { useLocalSearchParams } from 'expo-router';
+import Header from '@/components/ui/header';
+import { useWellnessGoals } from '@/hooks/useWellnessGoals';
+import { useWellness } from '@/context/WellnessContext';
+import { useUserDataStore } from '@/store/userDataStore';
+
+interface Option {
+    id: number;
+    optionText: string;
+    isOther?: boolean;
+}
+
+interface Question {
+    id: number;
+    questionText: string;
+    options: Option[];
+}
+
+interface Goal {
+    id: number;
+    title: string;
+    questions: Question[];
+}
+
+interface Answer {
+    optionId: number;
+    otherText?: string;
+}
+
+const { width } = Dimensions.get('window');
+
+export default function LifestyleScreen() {
+    const [answers, setAnswers] = useState<Record<string, Answer>>({});
+    const [activeGoalIndex, setActiveGoalIndex] = useState(0);
+    const [groupedQuestions, setGroupedQuestions] = useState<Goal[]>([]);
+    const tabScrollViewRef = useRef<ScrollView>(null);
+    const [currentGoalIndex, setCurrentGoalIndex] = useState(0);
+    const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+    const [progress, setProgress] = useState(0.3); // Start at 0.3 since we're on page 2
+    const saveGoalQuestionAnswers = useUserDataStore.getState().saveGoalQuestionAnswers;
+
+    const {
+        selectedGoals,
+        isLoading,
+        saveAnswer,
+        getAnswerForQuestion
+    } = useWellness();
+
+    // Parse goals from context
+    useEffect(() => {
+        if (selectedGoals) {
+            try {
+                console.log('parsed', selectedGoals);
+                setGroupedQuestions(selectedGoals);
+            } catch (error) {
+                console.error('Error parsing goals:', error);
+                setGroupedQuestions([]);
+            }
+        }
+    }, [selectedGoals]);
+
+    const currentGoal = selectedGoals[currentGoalIndex] || null;
+    const currentQuestion = currentGoal?.questions?.[currentQuestionIndex] || null;
+
+    // Calculate total questions for progress bar
+    const totalQuestions = selectedGoals.reduce(
+        (acc, goal) => acc + (goal.questions?.length || 0),
+        0
+    );
+
+    // Calculate current question number overall
+    const calculateCurrentQuestionNumber = () => {
+        let questionNum = 0;
+        for (let i = 0; i < currentGoalIndex; i++) {
+            questionNum += selectedGoals[i].questions?.length || 0;
+        }
+        questionNum += currentQuestionIndex + 1;
+        return questionNum;
+    };
+
+    // Update progress whenever we change questions
+    useEffect(() => {
+        if (totalQuestions > 0) {
+            const currentNumber = calculateCurrentQuestionNumber();
+            setProgress(0.3 + (0.1 * (currentNumber / totalQuestions)));
+        }
+    }, [currentGoalIndex, currentQuestionIndex]);
+
+    // Check if an option is the "Other" option
+    const isOtherOption = (optionText) => {
+        return optionText.toLowerCase().includes('other');
+    };
+
+    // Handle selecting an answer
+    const handleSelectAnswer = (questionId, optionId, isOther = false) => {
+        console.log('helo', questionId, optionId, isOther = false, currentGoal, currentQuestion)
+
+        if (!currentGoal || !currentQuestion) return;
+
+        const questionKey = `${currentGoal.id}_${questionId}`;
+
+        // Create answer object
+        const answer: Answer = { optionId };
+
+        // If this is an "Other" option and there's already text, keep it
+        if (isOther && answers[questionKey]?.otherText) {
+            answer.otherText = answers[questionKey].otherText;
+        }
+
+        // Update answers state
+        setAnswers(prev => ({
+            ...prev,
+            [questionKey]: answer
+        }));
+
+        // Save the answer to context
+        saveAnswer(currentGoal.id, questionId, optionId, answer.otherText);
+    };
+
+    // Handle text input for "Other" option
+    const handleOtherTextChange = (questionId, text) => {
+        if (!currentGoal) return;
+
+        const questionKey = `${currentGoal.id}_${questionId}`;
+        const currentAnswer = answers[questionKey];
+
+        if (currentAnswer) {
+            // Update the answer with the new text
+            setAnswers(prev => ({
+                ...prev,
+                [questionKey]: {
+                    ...currentAnswer,
+                    otherText: text
+                }
+            }));
+
+            // Save the updated answer to context
+            saveAnswer(currentGoal.id, questionId, currentAnswer.optionId, text);
+        }
+    };
+
+    const moveToNextQuestion = () => {
+        // Check if we have more questions in current goal
+        if (currentQuestionIndex < (currentGoal?.questions?.length - 1)) {
+            setCurrentQuestionIndex(currentQuestionIndex + 1);
+        }
+        // Check if we have more goals
+        else if (currentGoalIndex < selectedGoals.length - 1) {
+            setCurrentGoalIndex(currentGoalIndex + 1);
+            setCurrentQuestionIndex(0);
+        }
+        // We're done with all questions
+        else {
+            // We're done with all questions
+            handleContinue();
+        }
+    };
+
+    const handleSkip = () => {
+        moveToNextQuestion();
+    };
+
+    // Scroll tab into view when activeGoalIndex changes
+    useEffect(() => {
+        if (tabScrollViewRef.current && groupedQuestions.length > 0) {
+            // Calculate the position to scroll to
+            const tabWidth = 120; // estimated average tab width
+            const position = activeGoalIndex * tabWidth;
+
+            tabScrollViewRef.current.scrollTo({
+                x: position - width / 4, // Center it somewhat
+                animated: true
+            });
+        }
+    }, [activeGoalIndex]);
+
+    const isCurrentGoalCompleted = () => {
+        if (!groupedQuestions[activeGoalIndex]) return false;
+
+        return groupedQuestions[activeGoalIndex].questions.every((q: Question) => {
+            const questionKey = `${groupedQuestions[activeGoalIndex].id}_${q.id}`;
+            const answer = answers[questionKey];
+
+            // If there's no answer, the question is not completed
+            if (!answer) return false;
+
+            // If it's an "Other" option, check if there's text
+            const selectedOption = q.options.find(opt => opt.id === answer.optionId);
+            if (selectedOption && isOtherOption(selectedOption.optionText)) {
+                return !!answer.otherText;
+            }
+
+            // Regular option is completed if selected
+            return true;
+        });
+    };
+
+    const isAllAnswered = groupedQuestions.every(goal =>
+        goal.questions.every((q: Question) => {
+            const questionKey = `${goal.id}_${q.id}`;
+            const answer = answers[questionKey];
+
+            // Check if this question has an answer
+            if (!answer) return false;
+
+            // Check if it's an "Other" option that needs text
+            const selectedOption = q.options.find(opt => opt.id === answer.optionId);
+            if (selectedOption && isOtherOption(selectedOption.optionText)) {
+                return !!answer.otherText;
+            }
+
+            return true;
+        })
+    );
+
+    const handleNextGoal = () => {
+        if (activeGoalIndex < groupedQuestions.length - 1) {
+            setActiveGoalIndex(activeGoalIndex + 1);
+
+            // Calculate new progress based on completed goals
+            const newProgress = (activeGoalIndex + 2) / (groupedQuestions.length + 1);
+            setProgress(Math.min(0.9, Math.max(0.3, newProgress))); // Keep between 0.3 and 0.9
+        } else {
+            // If this is the last goal, handle continue
+            handleContinue();
+        }
+    };
+
+    const handlePrevGoal = () => {
+        if (activeGoalIndex > 0) {
+            setActiveGoalIndex(activeGoalIndex - 1);
+
+            // Calculate new progress based on active goal index
+            const newProgress = (activeGoalIndex) / (groupedQuestions.length + 1);
+            setProgress(Math.min(0.9, Math.max(0.3, newProgress))); // Keep between 0.3 and 0.9
+        }
+    };
+
+    const handleContinue = () => {
+        console.log('answers', answers);
+        router.push('/personalization/fifth');
+    };
+
+    const handleTabPress = (index: number) => {
+        setActiveGoalIndex(index);
+        // Update progress when tab is pressed
+        const newProgress = (index + 1) / (groupedQuestions.length + 1);
+        setProgress(Math.min(0.9, Math.max(0.3, newProgress)));
+    };
+
+    return (
+        <SafeAreaView style= { styles.container } >
+        <Header title='Personalise' />
+
+            <View style={ styles.tabContainerWrapper }>
+                <ScrollView
+                    ref={ tabScrollViewRef }
+    horizontal
+    showsHorizontalScrollIndicator = { false}
+    contentContainerStyle = { styles.tabContainer }
+        >
+    {
+        groupedQuestions.map((goal, index) => (
+            <TouchableOpacity
+                            key= { goal.id }
+                            style = {
+                [
+                    styles.tabButton,
+                    activeGoalIndex === index && styles.activeTabButton
+                ]}
+                            onPress = {() => { handleTabPress(index) }}
+        >
+        <Text
+                                style={
+        [
+            styles.tabText,
+            activeGoalIndex === index && styles.activeTabText
+        ]
+    }
+    numberOfLines = { 1}
+        >
+        { goal.title }
+        </Text>
+        </TouchableOpacity>
+                    ))
+}
+</ScrollView>
+    </View>
+
+    < View style = {{ paddingHorizontal: 24 }}>
+        <View style={ styles.progress }>
+            <CircularProgress
+                        num={ 2 }
+progress = { progress }
+    />
+    </View>
+    </View>
+
+    < ScrollView style = { styles.content } showsVerticalScrollIndicator = { false} >
+        { groupedQuestions?.length > 0 && activeGoalIndex < groupedQuestions.length && (
+            <Animated.View
+                        key={ groupedQuestions[activeGoalIndex].id }
+entering = { FadeInDown.delay(100) }
+style = {{ marginBottom: 40 }}
+                    >
+{
+    groupedQuestions[activeGoalIndex].questions.map((question: Question) => {
+        const questionKey = `${groupedQuestions[activeGoalIndex].id}_${question.id}`;
+        const selectedAnswer = answers[questionKey];
+
+        return (
+            <View key= { question.id } style = { styles.questionContainer } >
+                <Text style={ styles.questionTitle }> { question.questionText } </Text>
+
+        {
+            question.options.map((option) => {
+                const isSelected = selectedAnswer?.optionId === option.id;
+                const isOther = isOtherOption(option.optionText);
+
+                return (
+                    <View key= { option.id } >
+                    <TouchableOpacity
+                                                    style={
+                    [
+                        styles.optionButton,
+                        isSelected && styles.optionButtonSelected,
+                    ]
+                }
+                onPress = {() => handleSelectAnswer(question.id, option.id, isOther)
+            }
+                                                >
+                <View
+                                                        style={
+                [
+                    styles.radio,
+                    isSelected && styles.radioSelected,
+                                                        ]}
+            >
+            { isSelected && <View style={ styles.radioInner } />}
+        </View>
+            < Text
+        style = {
+            [
+                styles.optionText,
+                isSelected && styles.optionTextSelected,
+                                                        ]}
+            >
+            { option.optionText }
+            </Text>
+            </TouchableOpacity>
+
+        {/* Show text input for "Other" option when selected */ }
+        {
+            isSelected && isOther && (
+                <View style={ styles.otherInputContainer }>
+                    <TextInput
+                                                            style={ styles.otherInput }
+            placeholder = "Please specify..."
+            value = { selectedAnswer?.otherText || ''
+        }
+        onChangeText = {(text) => handleOtherTextChange(question.id, text)
+    }
+                                                            multiline = { true}
+                                                            numberOfLines = { 2}
+        />
+        </View>
+    )
+}
+    </View>
+                                        );
+                                    })}
+</View>
+                            );
+                        })}
+</Animated.View>
+                )}
+</ScrollView>
+
+    < View style = { styles.navigationButtons } >
+        { activeGoalIndex > 0 ? (
+            <TouchableOpacity
+                        style= { styles.prevButton }
+                        onPress = { handlePrevGoal }
+    >
+    <ChevronLeft color="#4285FA" size = { 20} />
+        <Text style={ styles.prevButtonText }> Previous </Text>
+            </TouchableOpacity>
+                ) : (
+    <View style= { styles.buttonPlaceholder } />
+                )}
+
+{
+    activeGoalIndex < groupedQuestions.length - 1 ? (
+        <TouchableOpacity
+                        style= {
+        [
+            styles.nextButton,
+            !isCurrentGoalCompleted() && styles.buttonDisabled
+        ]}
+                        onPress = { handleNextGoal }
+    disabled = {!isCurrentGoalCompleted()
+}
+                    >
+    <Text style={ styles.nextButtonText }> Next </Text>
+        < ChevronRight color = "#FFFFFF" size = { 20} />
+            </TouchableOpacity>
+                ) : (
+    <TouchableOpacity
+                        style= {
+    [
+        styles.continueButton,
+        !isAllAnswered && styles.buttonDisabled
+    ]}
+onPress = { handleContinue }
+disabled = {!isAllAnswered}
+                    >
+    <Text style={ styles.continueButtonText }> Save & Continue </Text>
+        </TouchableOpacity>
+                )}
+</View>
+
+    < View style = { styles.footer } >
+        <TouchableOpacity
+                    style={ styles.skipButton }
+onPress = { handleSkip }
+    >
+    <Text style={ styles.skipButtonText }> I'll do this later</Text>
+        </TouchableOpacity>
+        </View>
+        </SafeAreaView>
+    );
+}
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: '#FFFFFF',
+    },
+    header: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        borderBottomWidth: 1,
+        borderBottomColor: '#F8F9FA',
+    },
+    backButton: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: '#F8F9FA',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    headerTitle: {
+        fontSize: 16,
+        fontFamily: 'Poppins-SemiBold',
+        color: '#141414',
+    },
+    tabContainerWrapper: {
+        paddingVertical: 12,
+        borderBottomWidth: 1,
+        borderBottomColor: '#F8F9FA',
+    },
+    tabContainer: {
+        paddingHorizontal: 16,
+    },
+    tabButton: {
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        marginRight: 12,
+        borderRadius: 20,
+        backgroundColor: '#F8F9FA',
+        minWidth: 100,
+        alignItems: 'center',
+    },
+    activeTabButton: {
+        backgroundColor: '#E8F2FE',
+    },
+    tabText: {
+        fontSize: 14,
+        fontFamily: 'Poppins',
+        color: '#666666',
+    },
+    activeTabText: {
+        color: '#4285FA',
+        fontFamily: 'Poppins-Medium',
+    },
+    tabIndicators: {
+        flexDirection: 'row',
+        justifyContent: 'center',
+        paddingTop: 8,
+    },
+    tabIndicatorText: {
+        fontSize: 12,
+        color: '#666666',
+        fontFamily: 'Poppins',
+    },
+    content: {
+        flex: 1,
+        paddingVertical: 10,
+        padding: 24,
+    },
+    progress: {
+        width: 30,
+        height: 48,
+        marginLeft: 5,
+        marginBottom: 18,
+        justifyContent: 'center',
+        alignItems: 'center',
+        flexDirection: 'row',
+    },
+    goalTitle: {
+        fontSize: 18,
+        fontFamily: 'Poppins-SemiBold',
+        color: '#141414',
+        marginBottom: 12,
+    },
+    questionContainer: {
+        marginBottom: 32,
+    },
+    questionTitle: {
+        fontSize: 16,
+        fontFamily: 'Poppins',
+        color: '#141414',
+        fontWeight: '600',
+        lineHeight: 24,
+        marginBottom: 16,
+    },
+    optionButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        padding: 16,
+        backgroundColor: '#FFFFFF',
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: '#E8F2FE',
+        marginBottom: 12,
+    },
+    optionButtonSelected: {
+        backgroundColor: '#F8F9FA',
+        borderColor: '#34A853',
+    },
+    radio: {
+        width: 24,
+        height: 24,
+        borderRadius: 12,
+        borderWidth: 2,
+        borderColor: '#E8F2FE',
+        marginRight: 12,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    radioSelected: {
+        borderColor: '#34A853',
+    },
+    radioInner: {
+        width: 12,
+        height: 12,
+        borderRadius: 6,
+        backgroundColor: '#34A853',
+    },
+    optionText: {
+        fontSize: 14,
+        fontFamily: 'Poppins',
+        color: '#666666',
+        fontWeight: '400',
+        lineHeight: 20,
+    },
+    optionTextSelected: {
+        color: '#141414',
+        fontFamily: 'Poppins-Medium',
+    },
+    otherInputContainer: {
+        marginLeft: 36,
+        marginTop: -8,
+        marginBottom: 12,
+    },
+    otherInput: {
+        backgroundColor: '#FFFFFF',
+        borderWidth: 1,
+        borderColor: '#E8F2FE',
+        borderRadius: 8,
+        padding: 12,
+        fontSize: 14,
+        fontFamily: 'Poppins',
+        color: '#141414',
+        minHeight: 60,
+        marginTop: 5
+    },
+    navigationButtons: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        paddingHorizontal: 24,
+        paddingTop: 16,
+    },
+    buttonPlaceholder: {
+        flex: 1,
+        marginRight: 8,
+    },
+    prevButton: {
+        backgroundColor: '#F8F9FA',
+        borderRadius: 32,
+        paddingVertical: 14,
+        paddingHorizontal: 20,
+        alignItems: 'center',
+        flex: 1,
+        marginRight: 8,
+        flexDirection: 'row',
+        justifyContent: 'center',
+    },
+    prevButtonText: {
+        fontSize: 16,
+        fontFamily: 'Poppins',
+        color: '#4285FA',
+        fontWeight: '500',
+        marginLeft: 4,
+    },
+    nextButton: {
+        backgroundColor: '#4285FA',
+        borderRadius: 32,
+        paddingVertical: 14,
+        paddingHorizontal: 20,
+        alignItems: 'center',
+        flex: 1,
+        marginLeft: 8,
+        flexDirection: 'row',
+        justifyContent: 'center',
+    },
+    nextButtonText: {
+        fontSize: 16,
+        fontFamily: 'Poppins',
+        color: '#FFFFFF',
+        fontWeight: '500',
+        marginRight: 4,
+    },
+    continueButton: {
+        backgroundColor: '#4285FA',
+        borderRadius: 32,
+        paddingVertical: 16,
+        paddingHorizontal: 24,
+        alignItems: 'center',
+        flex: 1,
+        marginLeft: 8,
+    },
+    buttonDisabled: {
+        backgroundColor: '#E0E0E0',
+    },
+    continueButtonText: {
+        fontSize: 16,
+        fontFamily: 'Poppins',
+        color: '#FFFFFF',
+        fontWeight: '500',
+    },
+    footer: {
+        padding: 16,
+        alignItems: 'center',
+    },
+    skipButton: {
+        paddingVertical: 8,
+    },
+    skipButtonText: {
+        fontSize: 14,
+        fontFamily: 'Poppins',
+        color: '#4285FA',
+        fontWeight: '500',
+    },
+});

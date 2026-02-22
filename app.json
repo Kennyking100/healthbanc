@@ -1,0 +1,219 @@
+{
+  "expo": {
+    "name": "Healthbanc",
+    "owner": "healthbanc",
+    "slug": "healthbanc",
+    "version": "2.2.1",
+    "orientation": "portrait",
+    "icon": "./assets/images/HB.png",
+    "scheme": "com.cafeoneng.healthbanc",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/images/splash.png",
+      "resizeMode": "cover",
+      "backgroundColor": "#2563EB"
+    },
+    "updates": {
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0,
+      "url": "https://u.expo.dev/c850d052-4634-4153-b736-e6c8ded25cb9"
+    },
+    "newArchEnabled": true,
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.cafeoneng.healthbanc",
+      "buildNumber": "2.2.1",
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "icon": "./assets/images/HB.png",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "This app uses the camera to scan QR codes.",
+        "NSLocationWhenInUseUsageDescription": "This app uses your location to provide location-based services.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "This app uses your location to provide location-based services.",
+        "NSPhotoLibraryAddUsageDescription": "This app uses the photo library to save images.",
+        "NSPhotoLibraryUsageDescription": "This app uses the photo library to select images.",
+        "NSLocationAlwaysUsageDescription": "This app uses your location to provide location-based services.",
+        "NSLocationUsageDescription": "This app uses your location to provide location-based services.",
+        "CFBundleURLTypes": [
+          {
+            "CFBundleURLSchemes": [
+              "com.cafeoneng.healthbanc",
+              "com.googleusercontent.apps.808970187839-03kb2nu0ri2atf8ka68g8dqta2phej4v"
+            ]
+          }
+        ],
+        "NSFaceIDUsageDescription": "This app uses Face ID to provide a secure and convenient way to access your account.",
+        "UIBackgroundModes": [
+          "remote-notification"
+        ]
+      },
+      "entitlements": {
+        "aps-environment": "production"
+      }
+    },
+    "android": {
+      "permissions": [
+        "CAMERA",
+        "LOCATION",
+        "NOTIFICATIONS",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "READ_MEDIA_IMAGES",
+        "READ_MEDIA_VIDEO",
+        "READ_MEDIA_AUDIO",
+        "ACCESS_MEDIA_LOCATION",
+        "BLUETOOTH_SCAN",
+        "BLUETOOTH_ADVERTISE",
+        "BLUETOOTH_CONNECT",
+        "BLUETOOTH",
+        "FOREGROUND_SERVICE",
+        "POST_NOTIFICATIONS",
+        "USE_FULL_SCREEN_INTENT",
+        "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT",
+        "USE_BIOMETRIC",
+        "INTERNET"
+      ],
+      "package": "com.cafeoneng.healthbancapp",
+      "versionCode": 221,
+      "googleServicesFile": "./google-services.json",
+      "icon": "./assets/images/HB.png",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/HB.png",
+        "backgroundColor": "#2563EB"
+      },
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "com.cafeoneng.healthbancapp"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/images/HB.png"
+    },
+    "plugins": [
+      "@react-native-firebase/app",
+      "@react-native-firebase/messaging",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "static"
+          }
+        }
+      ],
+      [
+        "expo-router",
+        {
+          "appDirectory": "./app",
+          "rootComponentName": "expo-router-root",
+          "isWrapperComponent": true,
+          "routeName": "Healthbanc"
+        }
+      ],
+      [
+        "expo-dev-client",
+        {
+          "ios": {
+            "bundleIdentifier": "com.cafeoneng.healthbanc"
+          },
+          "android": {
+            "package": "com.cafeoneng.healthbancapp"
+          }
+        }
+      ],
+      [
+        "expo-application",
+        {
+          "iosBundleIdentifier": "com.cafeoneng.healthbanc"
+        }
+      ],
+      [
+        "expo-asset",
+        {
+          "assetPlugins": [
+            "expo-asset/tools/hashAssetFiles"
+          ]
+        }
+      ],
+      [
+        "expo-constants",
+        {
+          "iosBundleIdentifier": "com.cafeoneng.healthbanc"
+        }
+      ],
+      [
+        "expo-keep-awake",
+        {
+          "enabled": true
+        }
+      ],
+      [
+        "expo-linear-gradient",
+        {
+          "iosBackgroundColor": "#2563EB"
+        }
+      ],
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": true,
+          "supportsPictureInPicture": true
+        }
+      ],
+      [
+        "@notifee/react-native",
+        {
+          "android": {
+            "icon": "./assets/images/HB.png"
+          }
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "apiUrl": "https://default.api.example.com",
+      "appEnv": "development",
+      "API_BASE_URL": "https://default.api.example.com",
+      "googleClientId": "808970187839-a0pjlqg72ujlb556bqvig97v3kmd3b77.apps.googleusercontent.com",
+      "iosClientId": "808970187839-03kb2nu0ri2atf8ka68g8dqta2phej4v.apps.googleusercontent.com",
+      "androidClientId": "808970187839-dbjts5pphn9c4736qp1c0j1p5clfo6ko.apps.googleusercontent.com",
+      "GOOGLE_CLIENT_SECRET": "default-google-client-secret",
+      "router": {
+        "origin": false
+      },
+      "GOOGLE_CLIENT_ID": "default-google-client-id",
+      "eas": {
+        "projectId": "c850d052-4634-4153-b736-e6c8ded25cb9"
+      }
+    },
+    "eas": {
+      "projectId": "c850d052-4634-4153-b736-e6c8ded25cb9"
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
+  }
+}

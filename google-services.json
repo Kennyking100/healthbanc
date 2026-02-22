@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "566939256556",
+    "project_id": "healthbancmobile",
+    "storage_bucket": "healthbancmobile.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:566939256556:android:99bdf0ebbd0103a53787c9",
+        "android_client_info": {
+          "package_name": "com.cafeoneng.healthbanc"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCPGaQm1Lvwenlcm0Mgtw9DsRfUSfeHSxU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:566939256556:android:d1f0cd4e254248763787c9",
+        "android_client_info": {
+          "package_name": "com.cafeoneng.healthbancapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCPGaQm1Lvwenlcm0Mgtw9DsRfUSfeHSxU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:566939256556:android:c45f8fd89572957e3787c9",
+        "android_client_info": {
+          "package_name": "com.healthbanc.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCPGaQm1Lvwenlcm0Mgtw9DsRfUSfeHSxU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
